@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecAudit - Vulnerability Assessment Report</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1e293b;
+            background-color: #ffffff;
+            line-height: 1.5;
+            padding: 40px;
+            margin: 0;
+        }
+        
+        .header {
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        
+        .title {
+            margin: 0;
+            font-size: 28px;
+            color: #0f172a;
+        }
+        
+        .subtitle {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .date {
+            font-size: 14px;
+            color: #64748b;
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 15px;
+            background-color: #f8fafc;
+        }
+        
+        .card-label {
+            font-size: 12px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        
+        .card-val {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .card-val.high { color: #dc2626; }
+        .card-val.med { color: #d97706; }
+        .card-val.low { color: #059669; }
+        
+        .section-title {
+            font-size: 18px;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: #0f172a;
+        }
+        
+        .table-findings {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .table-findings th, .table-findings td {
+            border: 1px solid #cbd5e1;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 13px;
+        }
+        
+        .table-findings th {
+            background-color: #f1f5f9;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        
+        .badge.high { background-color: #fee2e2; color: #991b1b; }
+        .badge.med { background-color: #fef3c7; color: #92400e; }
+        .badge.low { background-color: #d1fae5; color: #065f46; }
+        
+        .finding-detail {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            page-break-inside: avoid;
+        }
+        
+        .finding-title-row {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .label {
+            font-weight: bold;
+            font-size: 12px;
+            color: #475569;
+            margin-top: 10px;
+        }
+        
+        .desc {
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        .remediation-box {
+            background-color: #f8fafc;
+            border-left: 3px solid #0284c7;
+            padding: 10px;
+            font-size: 13px;
+        }
+
+        .disclaimer {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 50px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 15px;
+        }
+        
+        @media print {
+            body {
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h1 class="title">SecAudit Vulnerability Assessment Report</h1>
+            <p class="subtitle">Educational Configuration & Risk Report</p>
+        </div>
+        <div class="date">
+            Report Generated: {{ date_now }}
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="summary-cards">
+        <div class="card">
+            <div class="card-label">Total Audited</div>
+            <div class="card-val">{{ total_ports }}</div>
+        </div>
+        <div class="card">
+            <div class="card-label">High Risk</div>
+            <div class="card-val high">{{ high_count }}</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Medium Risk</div>
+            <div class="card-val med">{{ med_count }}</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Low Risk</div>
+            <div class="card-val low">{{ low_count }}</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Risk Score</div>
+            <div class="card-val {% if risk_score > 70 %}high{% elif risk_score > 35 %}med{% else %}low{% endif %}">
+                {{ risk_score }}/100
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Table -->
+    <h2 class="section-title">Summary of Scan Targets</h2>
+    <table class="table-findings">
+        <thead>
+            <tr>
+                <th>Target Host / IP</th>
+                <th>Port</th>
+                <th>Service</th>
+                <th>Version</th>
+                <th>Primary Finding</th>
+                <th>Risk Level</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in scans %}
+            <tr>
+                <td>{{ s.host }}</td>
+                <td>{{ s.port }}</td>
+                <td>{{ s.service }}</td>
+                <td>{{ s.version }}</td>
+                <td>{{ s.findings[0].title }}</td>
+                <td>
+                    <span class="badge {{ s.findings[0].risk|lower }}">
+                        {{ s.findings[0].risk }}
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Detailed Findings Section -->
+    <h2 class="section-title">Detailed Vulnerability Logs</h2>
+    {% for s in scans %}
+        {% for f in s.findings %}
+        <div class="finding-detail">
+            <div class="finding-title-row">
+                <div>[{{ f.id }}] {{ f.title }}</div>
+                <div>
+                    <span class="badge {{ f.risk|lower }}">{{ f.risk }} Risk</span>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 40px; margin-bottom: 10px; font-size: 12px; color: #475569;">
+                <div><strong>Host IP:</strong> {{ s.host }}</div>
+                <div><strong>Port:</strong> {{ s.port }}</div>
+                <div><strong>Service:</strong> {{ s.service }} (Version: {{ s.version }})</div>
+                {% if f.cve != 'N/A' %}
+                    <div><strong>CVE ID:</strong> {{ f.cve }}</div>
+                {% endif %}
+            </div>
+
+            <div class="label">Vulnerability Description:</div>
+            <div class="desc">{{ f.description }}</div>
+
+            <div class="label">Remediation Action:</div>
+            <div class="remediation-box">
+                {{ f.remediation }}
+            </div>
+        </div>
+        {% endfor %}
+    {% endfor %}
+
+    <!-- Footer Disclaimer -->
+    <div class="disclaimer">
+        <p style="margin-bottom: 8px; font-weight: bold; color: #475569; font-size: 12px;">Developed by supritha rajalakshmi k</p>
+        IMPORTANT NOTICE: This report is generated by an educational configuration auditor simulator. No live network packets or active scanning operations were performed to gather this data. For instructional and authorized audit study purposes only.
+    </div>
+
+    <script>
+        // Trigger browser print/pdf generation dialog automatically after load
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

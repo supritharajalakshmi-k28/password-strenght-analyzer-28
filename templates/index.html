@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Educational Vulnerability Assessment Dashboard</title>
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- FontAwesome icons via CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div class="container">
+    <!-- Top Header -->
+    <header class="header">
+        <div class="brand-section">
+            <div class="logo-icon">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h1 class="brand-title">SecAudit <span style="font-weight: 300;">Edu</span></h1>
+                <p class="brand-tag">Configuration Assessment Engine</p>
+            </div>
+        </div>
+        <div class="disclaimer-badge">
+            <i class="fa-solid fa-graduation-cap"></i> Educational & Authorized Use Only
+        </div>
+    </header>
+
+
+
+    <!-- Dashboard Content Layout -->
+    <div class="dashboard-grid">
+        
+        <!-- Left Side: Interactive Input Panel -->
+        <aside class="glass-panel" style="height: fit-content;">
+            <h2 class="form-title"><i class="fa-solid fa-plus-circle"></i> Service Auditor</h2>
+            <form action="{{ url_for('analyze') }}" method="POST" id="auditForm">
+                <div class="form-group">
+                    <label for="host"><i class="fa-solid fa-network-wired"></i> Target Host / IP</label>
+                    <input type="text" id="host" name="host" class="form-control" placeholder="e.g. 192.168.1.15" required>
+                </div>
+                <div class="form-group">
+                    <label for="port"><i class="fa-solid fa-door-open"></i> Port Number</label>
+                    <input type="number" id="port" name="port" class="form-control" placeholder="e.g. 21" min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="service"><i class="fa-solid fa-cube"></i> Service Name</label>
+                    <input type="text" id="service" name="service" class="form-control" placeholder="e.g. FTP, SSH, Apache" required>
+                </div>
+                <div class="form-group">
+                    <label for="version"><i class="fa-solid fa-code-branch"></i> Software Version <span style="color: var(--text-muted); font-size: 11px; font-weight: normal;">(Optional)</span></label>
+                    <input type="text" id="version" name="version" class="form-control" placeholder="e.g. vsftpd 2.3.4 (Optional)">
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-magnifying-glass"></i> Analyze
+                </button>
+            </form>
+
+            <!-- Educational Resources Box -->
+            <div class="edu-box">
+                <h3 class="edu-title"><i class="fa-solid fa-lightbulb"></i> How to use:</h3>
+                <p class="edu-text">
+                    This simulator demonstrates configuration weaknesses. Try inputting:
+                    <br><br>
+                    <strong>1.</strong> Port: <code>21</code>, Service: <code>FTP</code>, Version: <code>vsftpd 2.3.4</code>
+                    <br>
+                    <strong>2.</strong> Port: <code>23</code>, Service: <code>Telnet</code>
+                    <br>
+                    <strong>3.</strong> Port: <code>80</code>, Service: <code>HTTP</code>, Version: <code>Apache 2.4.49</code>
+                    <br>
+                    <strong>4.</strong> Port: <code>22</code>, Service: <code>OpenSSH</code>, Version: <code>OpenSSH 7.4</code>
+                </p>
+            </div>
+        </aside>
+
+        <!-- Right Side: Main Dashboard Findings & Visualizations -->
+        <main>
+            
+            {% if total_ports > 0 %}
+            <!-- Risk Summary Panel -->
+            <section class="glass-panel" style="margin-bottom: 30px;">
+                <h3 class="form-title"><i class="fa-solid fa-square-poll-vertical"></i> Risk Summary</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px;">
+                    <div style="background: rgba(255, 255, 255, 0.02); padding: 15px; border-radius: 10px; border: 1px solid var(--border-card);">
+                        <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase;">Total Checks</div>
+                        <div style="font-size: 28px; font-weight: bold; margin-top: 5px;">{{ total_ports }}</div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.02); padding: 15px; border-radius: 10px; border: 1px solid var(--border-card); border-left: 3px solid var(--risk-high);">
+                        <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase;">High Risk Findings</div>
+                        <div style="font-size: 28px; font-weight: bold; margin-top: 5px; color: var(--risk-high);">{{ high_count }}</div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.02); padding: 15px; border-radius: 10px; border: 1px solid var(--border-card); border-left: 3px solid var(--risk-medium);">
+                        <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase;">Medium Risk Findings</div>
+                        <div style="font-size: 28px; font-weight: bold; margin-top: 5px; color: var(--risk-medium);">{{ med_count }}</div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.02); padding: 15px; border-radius: 10px; border: 1px solid var(--border-card); border-left: 3px solid var(--risk-low);">
+                        <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase;">Low Risk Findings</div>
+                        <div style="font-size: 28px; font-weight: bold; margin-top: 5px; color: var(--risk-low);">{{ low_count }}</div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.02); padding: 15px; border-radius: 10px; border: 1px solid var(--border-card); border-left: 3px solid {% if risk_score > 70 %}var(--risk-high){% elif risk_score > 35 %}var(--risk-medium){% else %}var(--risk-low){% endif %};">
+                        <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase;">Overall Risk Score</div>
+                        <div style="font-size: 28px; font-weight: bold; margin-top: 5px; color: {% if risk_score > 70 %}var(--risk-high){% elif risk_score > 35 %}var(--risk-medium){% else %}var(--risk-low){% endif %};">
+                            {{ risk_score }}/100
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Success Banner (Hidden by default) -->
+            <div id="report-success-banner" class="glass-panel" style="display: none; border-color: var(--risk-low); background: rgba(16, 185, 129, 0.08); margin-bottom: 25px; padding: 20px; box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 36px; height: 36px; background: rgba(16, 185, 129, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--risk-low); font-size: 18px;">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div>
+                            <h4 style="color: var(--text-primary); font-size: 15px; font-weight: 700;">Report Generated Successfully</h4>
+                            <p style="color: var(--text-secondary); font-size: 13px;">Vulnerability report compiled based on manually entered configurations.</p>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="{{ url_for('export_txt') }}" class="btn btn-secondary" style="padding: 8px 16px; font-size: 13px; background: rgba(255,255,255,0.05);">
+                            <i class="fa-solid fa-file-arrow-down"></i> Download TXT
+                        </a>
+                        <a href="{{ url_for('print_report') }}" target="_blank" class="btn btn-secondary" style="padding: 8px 16px; font-size: 13px; background: rgba(255,255,255,0.05);">
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Row -->
+            <div class="actions-row">
+                <form action="{{ url_for('clear') }}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa-solid fa-trash-can"></i> Clear Session
+                    </button>
+                </form>
+                <button type="button" class="btn btn-primary" id="btn-generate-report" style="background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); width: auto;">
+                    <i class="fa-solid fa-file-circle-check"></i> Generate Report
+                </button>
+            </div>
+
+            <!-- Findings Section -->
+            <section class="glass-panel" style="margin-bottom: 30px;">
+                <h3 class="form-title"><i class="fa-solid fa-bug"></i> Vulnerability Findings</h3>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Host / IP</th>
+                                <th>Port</th>
+                                <th>Service Name</th>
+                                <th>Version</th>
+                                <th>Audit Result</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in scans %}
+                            <tr>
+                                <td><code style="color: var(--accent-blue);">{{ s.host }}</code></td>
+                                <td><strong>{{ s.port }}</strong></td>
+                                <td>{{ s.service }}</td>
+                                <td><span style="color: var(--text-secondary);">{{ s.version }}</span></td>
+                                <td>
+                                    {% if s.findings[0].risk == 'High' %}
+                                        <span class="badge badge-high"><i class="fa-solid fa-circle-exclamation"></i> High</span>
+                                    {% elif s.findings[0].risk == 'Medium' %}
+                                        <span class="badge badge-medium"><i class="fa-solid fa-triangle-exclamation"></i> Med</span>
+                                    {% else %}
+                                        <span class="badge badge-low"><i class="fa-solid fa-circle-check"></i> Low</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm toggle-details" style="padding: 6px 12px; font-size: 12px;">
+                                        <i class="fa-solid fa-eye"></i> View
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="details-row" style="display: none; background: rgba(0, 0, 0, 0.25);">
+                                <td colspan="6" style="padding: 20px;">
+                                    <div class="vuln-detail-grid">
+                                        {% for f in s.findings %}
+                                        <div class="finding-item" style="border-left: 4px solid {% if f.risk == 'High' %}var(--risk-high){% elif f.risk == 'Medium' %}var(--risk-medium){% else %}var(--risk-low){% endif %}; padding: 15px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                                <h4 style="font-size: 16px; display:flex; align-items:center; gap:8px;">
+                                                    <i class="fa-solid fa-circle-info"></i> {{ f.title }}
+                                                </h4>
+                                                {% if f.cve != 'N/A' %}
+                                                    <span class="cve-ref">{{ f.cve }}</span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="detail-block">
+                                                <div class="detail-label">Vulnerability Analysis</div>
+                                                <div class="detail-content">{{ f.description }}</div>
+                                            </div>
+                                            <div class="detail-block" style="margin-top: 10px;">
+                                                <div class="detail-label">Remediation & Educational Guidance</div>
+                                                <div class="detail-content" style="color: #cbd5e1; background: rgba(255, 255, 255, 0.02); padding: 10px; border-radius: 6px; border: 1px dashed var(--border-card);">
+                                                    <i class="fa-solid fa-screwdriver-wrench" style="color: var(--risk-low);"></i> {{ f.remediation }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            
+            {% else %}
+            <!-- Empty State -->
+            <section class="glass-panel empty-state">
+                <div class="empty-icon">
+                    <i class="fa-solid fa-network-wired"></i>
+                </div>
+                <h3>No Service Data Audited</h3>
+                <p style="margin-top: 10px; color: var(--text-secondary); font-size: 14px;">
+                    Use the Service Auditor panel on the left to input Host configurations and inspect potential vulnerabilities.
+                </p>
+            </section>
+            {% endif %}
+
+        </main>
+
+        <!-- Footer Attribution -->
+        <footer style="text-align: center; margin-top: 40px; padding: 20px 0; border-top: 1px solid var(--border-card); color: var(--text-secondary); font-size: 13px; font-family: var(--font-heading);">
+            <p>Developed by <span style="color: var(--accent-blue); font-weight: 600;">supritha rajalakshmi k</span></p>
+        </footer>
+    </div>
+</div>
+
+<script>
+    // Accordion Toggle for findings details
+    document.querySelectorAll('.toggle-details').forEach(button => {
+        button.addEventListener('click', function() {
+            const tr = this.closest('tr');
+            const nextTr = tr.nextElementSibling;
+            if (nextTr && nextTr.classList.contains('details-row')) {
+                const isVisible = nextTr.style.display !== 'none';
+                nextTr.style.display = isVisible ? 'none' : 'table-row';
+                this.innerHTML = isVisible ? '<i class="fa-solid fa-eye"></i> View' : '<i class="fa-solid fa-eye-slash"></i> Hide';
+            }
+        });
+    });
+
+    // Report generation success message trigger (without animation)
+    const btnGen = document.getElementById('btn-generate-report');
+    if (btnGen) {
+        btnGen.addEventListener('click', function() {
+            const banner = document.getElementById('report-success-banner');
+            if (banner) {
+                banner.style.display = 'block';
+            }
+        });
+    }
+</script>
+</body>
+</html>
